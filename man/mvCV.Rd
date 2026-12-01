@@ -16,6 +16,7 @@ mvCV(
   coverageTarget = 0.95,
   idxSamples = "all",
   uqTruncMethod = c("gaussian", "empirical"),
+  intervalType = c("euclidean", "extdepth"),
   warpData = NULL,
   ...
 )
