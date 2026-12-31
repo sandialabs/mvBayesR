@@ -40,3 +40,12 @@ test_that("mvCV rejects invalid splits", {
   expect_error(mvCV(lmBayes, X, Y, nTest = 40), "nTest < nrow")
   expect_error(mvCV(lmBayes, X, Y, nTrain = 35, nTest = 10), "nTrain \\+ nTest")
 })
+
+test_that("mvCV supports extremal depth intervals, or says what to install", {
+  run <- function() mvCV(lmBayes, X, Y, seed = 1, nBasis = 2, intervalType = "extdepth")
+  if (requireNamespace("extdepth", quietly = TRUE)) {
+    expect_true(is.finite(run()$coverage))
+  } else {
+    expect_error(run(), "requires the 'extdepth' package")
+  }
+})
