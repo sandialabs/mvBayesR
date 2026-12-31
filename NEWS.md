@@ -8,9 +8,9 @@
   reconstruction. The previous choice was arbitrary, and invalid for negative
   responses.
 * `basisType = "jfpcah"` now reaches the requested `propVarExplained`.
-* Documented `intervalType` in `mvCV()` and declared `extdepth` and `matrixStats` as
-  suggested packages. `intervalType = "extdepth"` gives a clear error if `extdepth`
-  is not installed.
+* Documented `intervalType` in `mvCV()` and declared `matrixStats` as a suggested
+  package. `intervalType = "extdepth"` now computes extremal depth internally, so the
+  `extdepth` package is no longer needed, and identical posterior samples are allowed.
 * Added tests for the elastic bases, `mvCV()` and `mvSobol()`.
 
 # mvBayes 1.2.3

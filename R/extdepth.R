@@ -1,16 +1,39 @@
+# Extremal depth of each row of x (nSamples x nMV) with respect to all rows
+# (Narisetty and Nair, 2016). Curves are ordered by their pointwise depths, from
+# the lowest depth up; a curve's extremal depth is the proportion of curves that
+# are at most as deep. Tied curves have equal depth.
+extremalDepth <- function(x) {
+  if (anyNA(x)) {
+    stop("Extremal depth cannot be computed with missing values.")
+  }
+  n <- nrow(x)
+
+  # Pointwise depth, up to scaling: -|#below - #above|
+  pointwise <- apply(x, 2L, function(v) {
+    below <- rank(v, ties.method = "min") - 1
+    above <- n - rank(v, ties.method = "max")
+    -abs(below - above)
+  })
+  pointwise <- matrix(pointwise, nrow = n)
+
+  # Comparing depth distributions from the lowest level up is the same as
+  # comparing the sorted pointwise depths lexicographically.
+  sorted <- matrix(apply(pointwise, 1L, sort), nrow = n, byrow = TRUE)
+  ord <- do.call(order, lapply(seq_len(ncol(sorted)), function(j) sorted[, j]))
+  sorted <- sorted[ord, , drop = FALSE]
+
+  isNew <- c(TRUE, rowSums(sorted[-1L, , drop = FALSE] !=
+                             sorted[-n, , drop = FALSE]) > 0)
+  group <- cumsum(isNew)
+
+  depth <- numeric(n)
+  depth[ord] <- cumsum(tabulate(group))[group] / n
+  depth
+}
+
 evaluateExtdepthCoverage <- function(preds, Ytest, alpha = 0.05) {
   # preds: nSamples x nTest x nMV array
   # Ytest: nTest x nMV matrix
-  #
-  # extdepth::edepth_set() expects fmat to be nMV x nSamples,
-  # with each column representing one function.
-  
-  if (!requireNamespace("extdepth", quietly = TRUE)) {
-    stop(
-      "intervalType = 'extdepth' requires the 'extdepth' package. Install it with ",
-      "remotes::install_github('trevor-harris/extdepth')."
-    )
-  }
 
   if (!is.array(preds) || length(dim(preds)) != 3L) {
     stop("preds must be a 3D array with dimensions nSamples x nTest x nMV.")
@@ -48,10 +71,7 @@ evaluateExtdepthCoverage <- function(preds, Ytest, alpha = 0.05) {
       ncol = nMV
     )
     
-    # extdepth::edepth_set() expects nMV x nSamples.
-    fmat <- t(predsIdx)
-    
-    eDepths <- extdepth::edepth_set(fmat)
+    eDepths <- extremalDepth(predsIdx)
     
     keep <- eDepths > alpha
     
@@ -64,9 +84,6 @@ evaluateExtdepthCoverage <- function(preds, Ytest, alpha = 0.05) {
       )
     }
     
-    # Since predsIdx is nSamples x nMV and keep indexes posterior samples,
-    # this is equivalent to applying central_region() to fmat, but avoids
-    # an extra subsetting/transposition path.
     retainedPreds <- predsIdx[keep, , drop = FALSE]
     
     if (useMatrixStats) {

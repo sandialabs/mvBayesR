@@ -44,7 +44,7 @@ mvCV(
 
 \item{uqTruncMethod}{method to use for UQ truncation (c("gaussian", "empirical"))}
 
-\item{intervalType}{type of prediction interval used for coverage, intervalWidth, and intervalScore. "euclidean" (default) uses the Euclidean distance from the posterior mean, and "extdepth" uses the simultaneous central region given by extremal depth, which requires the `extdepth` package (https://github.com/trevor-harris/extdepth).}
+\item{intervalType}{type of prediction interval used for coverage, intervalWidth, and intervalScore. "euclidean" (default) uses the Euclidean distance from the posterior mean, and "extdepth" uses the simultaneous central region given by extremal depth (Narisetty and Nair, 2016).}
 
 \item{warpData}{`time_warping` object from `fdasrvf`. If supplied, \link{mvBayesElastic} is used instead of \link{mvBayes}, and each fold is aligned using the corresponding columns of `warpData`.}
 
