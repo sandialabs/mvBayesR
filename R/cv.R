@@ -12,6 +12,7 @@
 #' @param coverageTarget level of coverage desired (default: 0.95)
 #' @param idxSamples which samples to use in CV (default: "all")
 #' @param uqTruncMethod method to use for UQ truncation (c("gaussian", "empirical"))
+#' @param intervalType type of prediction interval used for coverage, intervalWidth, and intervalScore. "euclidean" (default) uses the Euclidean distance from the posterior mean, and "extdepth" uses the simultaneous central region given by extremal depth, which requires the `extdepth` package (https://github.com/trevor-harris/extdepth).
 #' @param warpData `time_warping` object from `fdasrvf`. If supplied, \link{mvBayesElastic} is used instead of \link{mvBayes}, and each fold is aligned using the corresponding columns of `warpData`.
 #' @param ... Additional arguments to mvBayes, including arguments to bayesModel.
 #' @details First separates the data into randomly chosen test and training sets (user-specified train/test splits and k-fold cv are forthcoming), then fits mvBayes(bayesModel, X, Y, ...) to the training set and evaluates predictive performance on the test set. Repeats this process nRep times.
@@ -161,12 +162,12 @@ mvCV = function(bayesModel,
         binsize <- mean(diff(time))
         vec = matrix(0, ncol(Ytest), nrow(Ytest))
         for (i in 1:nrow(Ytest)) {
-          psi = sqrt(fdasrvf::gradient(gamTest[, i], binsize))
+          psi = sqrt(pmax(fdasrvf::gradient(gamTest[, i], binsize), 0))
           vec[, i] <- fdasrvf::inv_exp_map(fit$basisInfo$basisConstruct$mu_psi, psi)
         }
         Ytest = t(rbind(qn1, C * vec))
       } else if (basisType == "jfpcah") {
-        h = fdasrvf::gam_to_h(gamTest)
+        h = fdasrvf::gam_to_h(gamTest, smooth = FALSE)
         Ytest = t(rbind(qn1, C * h))
       }
     }

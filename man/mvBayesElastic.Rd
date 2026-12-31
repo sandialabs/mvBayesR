@@ -44,7 +44,7 @@ mvBayesElastic(
 
 \item{idxSamplesArg}{str Name of an optional argument of `predict` controlling which posterior samples are used for posterior prediction.}
 
-\item{srvf}{use SRVF if `basisType=jfpca` or `jfpcah` default = TRUE}
+\item{srvf}{use SRVF if `basisType=jfpca` or `jfpcah` default = FALSE}
 
 \item{idx}{vector of indices to subset `warpData`}
 

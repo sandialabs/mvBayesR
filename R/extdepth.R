@@ -5,6 +5,13 @@ evaluateExtdepthCoverage <- function(preds, Ytest, alpha = 0.05) {
   # extdepth::edepth_set() expects fmat to be nMV x nSamples,
   # with each column representing one function.
   
+  if (!requireNamespace("extdepth", quietly = TRUE)) {
+    stop(
+      "intervalType = 'extdepth' requires the 'extdepth' package. Install it with ",
+      "remotes::install_github('trevor-harris/extdepth')."
+    )
+  }
+
   if (!is.array(preds) || length(dim(preds)) != 3L) {
     stop("preds must be a 3D array with dimensions nSamples x nTest x nMV.")
   }
