@@ -1,4 +1,4 @@
-# mvBayes (development version)
+# mvBayes 1.3.0
 
 * `mvSobol()` for elastic models now undoes the alignment correctly: it applies
   the inverse warping functions, uses the Karcher mean as base point for `jfpca`,
