@@ -57,7 +57,10 @@ mvSobol = function (object,
   p = ncol(object$X)
   nMV = object$basisInfo$nMV
 
-  if ((class(object$bmList[[1]])[1] == 'bass') && (is.null(nMC))) {
+  # The closed form gives indices of the joint (function, warping) vectors for
+  # elastic models, so use Monte Carlo on the functions instead
+  isElastic = inherits(object$basisInfo, 'basisSetupElastic')
+  if ((class(object$bmList[[1]])[1] == 'bass') && is.null(nMC) && !isElastic) {
     class(object) = 'bassBasis'
     names(object)[names(object) == 'bmList'] = 'mod.list'
     names(object)[names(object) == 'basisInfo'] = 'dat'
@@ -168,12 +171,12 @@ mvSobol = function (object,
       mcMat = matrix(saltelliMC[idxMC, , ],
                      nrow = dim(saltelliMC)[2],
                      ncol = dim(saltelliMC)[3])
+      if ((basisType == 'jfpca') || (basisType == 'jfpcah')) {
+        mcMat = .sobolElasticWarp(mcMat, object, basisType)
+      }
+      # center after the elastic map, which is nonlinear
       meanS = colMeans(mcMat)
       mcMat = mcMat - matrix(meanS, nrow(mcMat), ncol(mcMat), byrow = TRUE)
-
-      if ((basisType == 'jfpca') || (basisType == 'jfpcah')) {
-        mcMat = .sobolElasticWarp(mcMat, object, basisType, nMV)
-      }
       nMVout = ncol(mcMat)
 
       if (is.null(firstOrder)) {
@@ -228,46 +231,21 @@ mvSobol = function (object,
   return(out)
 }
 
-# Map jfpca/jfpcah posterior draws back to the aligned function space, so that
-# Sobol' indices are computed on the functions rather than on the joint
+# Map jfpca/jfpcah posterior draws back to functions on the original time scale,
+# so that Sobol' indices are computed on the functions rather than on the joint
 # (function, warping) representation.
-.sobolElasticWarp = function(mcMat, object, basisType, nMV) {
-  C = object$basisInfo$basisConstruct$C
-  N = nrow(mcMat)
-
-  if (nMV %% 2 == 0) {
-    M = floor(nMV / 2)
-    idxWarp = (M + 1):nMV
-  } else {
-    M = floor((nMV - 1) / 2)
-    idxWarp = (M + 2):nMV
-  }
-  time = seq(0, 1, length.out = M)
-  postSamples = array(0, dim = c(N, M))
-
-  if (basisType == 'jfpca') {
-    gamtmp = fdasrvf::v_to_gam(t(mcMat[, idxWarp, drop = FALSE] / C))
-  } else {
-    gamtmp = fdasrvf::h_to_gam(t(mcMat[, idxWarp, drop = FALSE] / C))
-  }
-
-  if (nMV %% 2 == 0) {
-    for (jj in 1:N) {
-      postSamples[jj, ] = fdasrvf::warp_f_gamma(mcMat[jj, 1:M], time, gamtmp[, jj])
-    }
-  } else {
-    mididx = object$basisInfo$basisConstruct$id
-    for (jj in 1:N) {
-      ftmp = mcMat[jj, 1:(M + 1)]
-      ftmp = cumtrapzmid(time,
-                         ftmp[1:M] * abs(ftmp[1:M]),
-                         sign(ftmp[M + 1]) * (ftmp[M + 1]^2),
-                         mididx)
-      postSamples[jj, ] = fdasrvf::warp_f_gamma(ftmp, time, gamtmp[, jj])
-    }
-  }
-
-  return(postSamples)
+.sobolElasticWarp = function(mcMat, object, basisType) {
+  bc = object$basisInfo$basisConstruct
+  idxF = seq_len(length(bc$time) + bc$srvf)
+  return(.elasticToFunctions(
+    mcMat[, idxF, drop = FALSE],
+    mcMat[, -idxF, drop = FALSE] / bc$C,
+    basisType = basisType,
+    time = bc$time,
+    srvf = bc$srvf,
+    id = bc$id,
+    mu_psi = bc$mu_psi
+  ))
 }
 
 #' @title Plot Sobol Decomposition

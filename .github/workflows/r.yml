@@ -49,6 +49,7 @@ jobs:
             any::knitr
             any::rmarkdown
             any::testthat
+            any::fdasrvf
           needs: check
 
       - uses: r-lib/actions/check-r-package@v2

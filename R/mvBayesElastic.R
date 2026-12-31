@@ -12,7 +12,7 @@
 #' @param samplesExtract function taking the output of bayesModel (`bm`) and extracting posterior samples of all parameters of interest. If `NULL`, mvBayes tries to access`bm$samples`; if unsuccessful, an object called `samples` is created with attribute `residSD`.
 #' @param residSDExtract function taking the output of bayesModel (`bm`) and extracting posterior samples of the residual standard deviation (`residSD`). If `NULL``, mvBayes tries to access `bm$samples$residSD`; if unsuccessful, `residSD` is the  standard deviation of the residuals.
 #' @param idxSamplesArg str Name of an optional argument of `predict` controlling which posterior samples are used for posterior prediction.
-#' @param srvf use SRVF if `basisType=jfpca` or `jfpcah` default = TRUE
+#' @param srvf use SRVF if `basisType=jfpca` or `jfpcah` default = FALSE
 #' @param idx vector of indices to subset `warpData`
 #' @param ... Additional arguments to bayesModel.
 #' @details First uses the basisSetup function to decompose the response into nBasis components, then independently fits bayesModel to each of those components.

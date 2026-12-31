@@ -161,12 +161,12 @@ mvCV = function(bayesModel,
         binsize <- mean(diff(time))
         vec = matrix(0, ncol(Ytest), nrow(Ytest))
         for (i in 1:nrow(Ytest)) {
-          psi = sqrt(fdasrvf::gradient(gamTest[, i], binsize))
+          psi = sqrt(pmax(fdasrvf::gradient(gamTest[, i], binsize), 0))
           vec[, i] <- fdasrvf::inv_exp_map(fit$basisInfo$basisConstruct$mu_psi, psi)
         }
         Ytest = t(rbind(qn1, C * vec))
       } else if (basisType == "jfpcah") {
-        h = fdasrvf::gam_to_h(gamTest)
+        h = fdasrvf::gam_to_h(gamTest, smooth = FALSE)
         Ytest = t(rbind(qn1, C * h))
       }
     }

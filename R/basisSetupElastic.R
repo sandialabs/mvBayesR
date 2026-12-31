@@ -6,7 +6,7 @@
 #' @param basisType The type of basis functions to use. Options are `jfpca` or `jfpcah`.
 #' @param nBasis An integer specifying the number of basis functions to use. The default is NULL, in which case propVarExplained is used to choose nBasis.
 #' @param propVarExplained Proportion (between 0 and 1) of variation to explain when choosing the number of principal components. Only used if nBasis is NULL (which is the default).
-#' @param srvf use SRVF if `basisType=jfpca` or `jfpcah` default = TRUE
+#' @param srvf use SRVF if `basisType=jfpca` or `jfpcah` default = FALSE
 #' @return An object of class "basisSetup" containing information about the basis decomposition: "Y" is the original response matrix, "Ycenter" and "Yscale" are vectors of length q specifying the centering and scaling values used for each dimension of Y, "basisType" is the user-specified type of basis, the q-vector "varExplained" specifies the amount of variance explained by each basis in the expansion, matrix "basis" is the qxq basis matrix (e.g., the principal component vectors in the case of pca), "coefs" is the nxq matrix of observation-specific basis weights (e.g., the "scores" in the case of pca), and "truncError" is the nxq matrix of residuals, after accounting for the first nBasis bases.
 #' @seealso Used by the main function \link{mvBayes}
 #' @import stats
@@ -35,10 +35,50 @@ basisSetupElastic = function(Y,
   out$Y = Y
   out$Yscale = 1
 
+  if (!(basisType %in% c('jfpca', 'jfpcah'))) {
+    stop("un-supported basisType")
+  }
+
+  # Choose the weight of phase relative to amplitude. fdasrvf's own choice is
+  # not usable here: its criterion is evaluated without truncation, where it does
+  # not depend on C, over a range that depends on max(Y).
+  idF0 = round(length(warpData$time) / 2)
+  mu_psi = NULL
+  if (basisType == 'jfpca') {
+    unweighted = fdasrvf::jointFPCA(
+      warpData, no = 1, id = idF0, C = 1, srvf = srvf, showplot = FALSE
+    )
+    mu_psi = unweighted$mu_psi
+    joint = t(unweighted$g)
+  } else {
+    amplitude = if (srvf) {
+      f0 = warpData$fn[idF0, ]
+      rbind(warpData$qn, sign(f0) * sqrt(abs(f0)))
+    } else {
+      warpData$fn
+    }
+    joint = t(rbind(amplitude, fdasrvf::gam_to_h(warpData$warping_functions, smooth = FALSE)))
+  }
+  idxF = seq_len(length(warpData$time) + srvf)
+  C = .chooseElasticC(
+    joint[, idxF, drop = FALSE],
+    joint[, -idxF, drop = FALSE],
+    t(warpData$f0),
+    nBasis,
+    propVarExplained,
+    basisType = basisType,
+    time = warpData$time,
+    srvf = srvf,
+    id = idF0,
+    mu_psi = mu_psi
+  )
+
   if (basisType == 'jfpca') {
     basisConstruct = fdasrvf::jointFPCA(
       warpData,
       no = length(warpData$time),
+      id = idF0,
+      C = C,
       srvf = srvf,
       showplot = FALSE
     )
@@ -48,12 +88,14 @@ basisSetupElastic = function(Y,
     out$varExplained = basisConstruct$eigs
     out$Ycenter = basisConstruct$mu_g
     out$YjointElastic = t(basisConstruct$g)
-  } else if (basisType == 'jfpcah') {
-    if (!is.null(nBasis)) {
-      propVarExplained = 0.999 # would set to 1.0, but this breaks fdasrsf
-    }
+  } else {
+    # jointFPCAh truncates amplitude and phase separately, each to at most
+    # var_exp. Keep nearly everything here (1.0 breaks fdasrvf), and choose
+    # nBasis from the joint decomposition below.
     basisConstruct = fdasrvf::jointFPCAh(warpData,
-                                         var_exp = propVarExplained,
+                                         var_exp = max(propVarExplained, 0.999),
+                                         id = idF0,
+                                         C = C,
                                          srvf = srvf,
                                          showplot = FALSE)
     out$varExplained = basisConstruct$eigs
@@ -66,23 +108,16 @@ basisSetupElastic = function(Y,
     out$varExplained = basisConstruct$eigs
     out$Ycenter = c(basisConstruct$mqn, basisConstruct$mh)
     out$YjointElastic = t(rbind(basisConstruct$qn1, basisConstruct$C * basisConstruct$h))
-  } else{
-    stop("un-supported basisType")
   }
 
   propVarCumSum = cumsum(out$varExplained) / sum(out$varExplained)
   nBasisAvailable = min(ncol(basis), ncol(basisConstruct$coef))
   if (is.null(nBasis)) {
-    if (basisType == 'jfpcah') {
-      # jointFPCAh already truncated to propVarExplained
+    nBasis = which(propVarCumSum >= propVarExplained)[1]
+    if (is.na(nBasis)) {
       nBasis = nBasisAvailable
-    } else {
-      nBasis = which(propVarCumSum >= propVarExplained)[1]
-      if (is.na(nBasis)) {
-        nBasis = nBasisAvailable
-      }
-      nBasis = min(nBasis, nBasisAvailable)
     }
+    nBasis = min(nBasis, nBasisAvailable)
   } else if (nBasis > nBasisAvailable) {
     warning(
       paste0(
