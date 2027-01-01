@@ -6,3 +6,5 @@
 .positai
 inst/doc
 CRAN-SUBMISSION
+src/*.o
+src/*.so

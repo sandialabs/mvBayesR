@@ -16,6 +16,19 @@ Bayesian regression model. Includes prediction and plotting methods. (Francom et
 * [Friedman Example](inst/friedman_demo.R) - An extension of the "Friedman function" to functional response. The Bayesian regression model here is BASS (Bayesian Adaptive Smoothing Splines, see https://github.com/lanl/BASS)
 
 
+### A fast mean at one input at a time
+
+A fitted model can stand in for a simulator, for example in a calibration:
+
+``` r
+m <- meanPredictor(fit)   # the mean over 100 posterior samples
+predict(m, x)             # nTest x nMV; for mvBayesElastic, functions on the original time scale
+```
+
+It works with every regression model. `?meanPredictor` says how a regression
+package can offer a faster way to its posterior mean.
+
+
 ### Installation
 ------------------------------------------------------------------------------
 v1.2.3 is on [CRAN](https://cran.r-project.org/package=mvBayes) and can

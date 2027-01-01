@@ -1,3 +1,13 @@
+
+# mvBayes (development version)
+
+* New `meanPredictor()`: the response at the posterior mean of the basis
+  coefficients, fast enough for one input at a time inside a calibration. For
+  elastic bases it returns functions on the original time scale, with a compiled
+  step from coefficients to functions, so the package now has C code. Regression
+  packages can offer a fast mean of their own through a method for this generic;
+  others are used through their `predict`.
+
 # mvBayes 1.3.0
 
 * `mvSobol()` for elastic models now undoes the alignment correctly: it applies
